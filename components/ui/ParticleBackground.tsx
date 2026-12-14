@@ -2,65 +2,51 @@
 
 import { useEffect, useRef } from "react";
 
-interface Particle {
-  x: number; y: number; vx: number; vy: number;
-}
+interface Particle { x: number; y: number; vx: number; vy: number; }
 
 export default function ParticleBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    const canvasEl = canvasRef.current;
+    if (!canvasEl) return;
+    const ctxEl = canvasEl.getContext("2d");
+    if (!ctxEl) return;
+    // Typed consts so closures below see the non-null narrowed type
+    const canvas: HTMLCanvasElement = canvasEl;
+    const ctx: CanvasRenderingContext2D = ctxEl;
 
+    const LINK = 160;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0;
     let particles: Particle[] = [];
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const LINK = 160;
     let W = 0, H = 0;
-    let resizeTimer: ReturnType<typeof setTimeout>;
+    let lastW = 0;
+    let resizeTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const applyResize = () => {
-      const dpr = Math.min(devicePixelRatio || 1, 2);
+    function setup() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = window.innerWidth;
       H = window.innerHeight;
       canvas.width = W * dpr;
       canvas.height = H * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
+      // Fill immediately so there's no white flash before the first draw frame
+      ctx.fillStyle = "#0b0d0f";
+      ctx.fillRect(0, 0, W, H);
+      // Fewer particles on mobile to avoid jank
+      const density = W < 768 ? 10000 : 6500;
+      const max = W < 768 ? 80 : 150;
+      const count = Math.min(Math.round((W * H) / density), max);
+      particles = Array.from({ length: count }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.3,
+        vy: (Math.random() - 0.5) * 0.3,
+      }));
+    }
 
-    const resize = () => {
-      // Debounce: on iOS the browser chrome hides/shows during scroll,
-      // firing resize continuously. Only rebuild particles after scrolling stops.
-      const newW = window.innerWidth;
-      const widthChanged = newW !== W;
-      applyResize();
-      if (widthChanged) {
-        // Actual orientation/width change — rebuild particles
-        const count = Math.min(Math.round((W * H) / 6500), 150);
-        particles = Array.from({ length: count }, () => ({
-          x: Math.random() * W,
-          y: Math.random() * H,
-          vx: (Math.random() - 0.5) * 0.3,
-          vy: (Math.random() - 0.5) * 0.3,
-        }));
-      }
-      clearTimeout(resizeTimer);
-    };
-
-    // Initial setup
-    applyResize();
-    const count = Math.min(Math.round((W * H) / 6500), 150);
-    particles = Array.from({ length: count }, () => ({
-      x: Math.random() * W,
-      y: Math.random() * H,
-      vx: (Math.random() - 0.5) * 0.3,
-      vy: (Math.random() - 0.5) * 0.3,
-    }));
-
-    const draw = () => {
+    function draw() {
       ctx.fillStyle = "#0b0d0f";
       ctx.fillRect(0, 0, W, H);
 
@@ -74,12 +60,14 @@ export default function ParticleBackground() {
         }
       }
 
+      const LINK2 = LINK * LINK;
       for (let i = 0; i < particles.length; i++) {
         for (let j = i + 1; j < particles.length; j++) {
           const dx = particles[i].x - particles[j].x;
           const dy = particles[i].y - particles[j].y;
-          const d = Math.sqrt(dx * dx + dy * dy);
-          if (d < LINK) {
+          const d2 = dx * dx + dy * dy;
+          if (d2 < LINK2) {
+            const d = Math.sqrt(d2);
             ctx.strokeStyle = `rgba(26,122,130,${(1 - d / LINK) * 0.18})`;
             ctx.lineWidth = 0.7;
             ctx.beginPath();
@@ -98,15 +86,26 @@ export default function ParticleBackground() {
       }
 
       raf = requestAnimationFrame(draw);
-    };
+    }
 
-    window.addEventListener("resize", resize);
+    function onResize() {
+      const newW = window.innerWidth;
+      // Ignore height-only changes (iOS address bar hide/show during scroll)
+      if (newW === lastW) return;
+      lastW = newW;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(setup, 250);
+    }
+
+    lastW = window.innerWidth;
+    setup();
     draw();
+    window.addEventListener("resize", onResize, { passive: true });
 
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(resizeTimer);
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", onResize);
     };
   }, []);
 
@@ -121,6 +120,7 @@ export default function ParticleBackground() {
         pointerEvents: "none",
         width: "100vw",
         height: "100vh",
+        background: "#0b0d0f", // prevents white flash before JS initializes
       }}
     />
   );

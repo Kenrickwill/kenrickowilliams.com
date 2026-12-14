@@ -475,6 +475,40 @@ footer {
   letter-spacing: 0.02em;
 }
 
+/* Tools strip */
+.profile-tools {
+  margin-top: 32px;
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.profile-tools-label {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-light);
+  white-space: nowrap;
+  padding-top: 3px;
+  flex-shrink: 0;
+}
+.profile-tools ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.profile-tools li {
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  padding: 5px 11px;
+  border: 1px solid rgba(26,122,130,0.35);
+  color: rgba(26,122,130,0.9);
+  border-radius: 2px;
+}
+
 /* Work */
 .work-section {
   padding-top: 100px;

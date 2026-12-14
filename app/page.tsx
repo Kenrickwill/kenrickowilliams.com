@@ -1,5 +1,4 @@
 import Image from "next/image";
-import TechSculpture from "@/components/ui/TechSculpture";
 import ParticleBackground from "@/components/ui/ParticleBackground";
 import ContactForm from "@/components/sections/ContactForm";
 import Header from "@/components/layout/Header";
@@ -70,7 +69,6 @@ export default function Home() {
             className="hero-portrait"
             priority
           />
-          <TechSculpture />
           <div className="visual-caption">
             <span>Kenrick Williams</span>
             <span>Security · Systems · Automation</span>
@@ -104,6 +102,17 @@ export default function Home() {
               <div><strong>4+</strong><span>Years in cybersecurity</span></div>
               <div><strong>F100</strong><span>Enterprise experience</span></div>
               <div><strong>100s</strong><span>Hours automated</span></div>
+            </div>
+            <div className="profile-tools" aria-label="Tools and technologies">
+              <span className="profile-tools-label">What I work with</span>
+              <ul>
+                <li>Python &amp; PowerShell</li>
+                <li>Microsoft Defender</li>
+                <li>Splunk</li>
+                <li>Azure (AZ-900 · SC-900)</li>
+                <li>SIEM &amp; Threat Intelligence</li>
+                <li>Enterprise Endpoint Management</li>
+              </ul>
             </div>
           </div>
         </Reveal>
